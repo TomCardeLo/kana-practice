@@ -206,3 +206,6 @@ reconoció entre 15 y 60 de 96 kana sueltos, 2026-11-24).
 121. El lienzo no dibuja con el dedo después de usar el Apple Pencil, o un desplazamiento le roba el trazo.
 122. La atribución de KanjiVG (CC BY-SA 3.0) no aparece en la app.
 123. Un kana pequeño o descentrado en la cuadrícula sale mal (se normaliza por el recuadro del dibujo).
+124. «En orden» sale aleatorio, se salta o repite kana, o al cambiar de silabario o de modo sigue por donde iba en vez
+     de empezar en あ/ア. Tras ん sigue con los de dakuten (が…) y al terminar vuelve al principio.
+125. El modo elegido (aleatorio o en orden) se olvida al cerrar la app.

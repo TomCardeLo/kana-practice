@@ -769,6 +769,38 @@ final class KanaUITests: XCTestCase {
         XCTAssertTrue(el("progreso-vacio").exists, "Escribir se coló en el progreso (119)")
     }
 
+    /// «En orden» recorre el silabario desde あ/ア y vuelve a empezar al cambiar de silabario (124).
+    func testEscribirEnOrden() {
+        irA("Escribir")
+        let modo = app.segmentedControls["escribir-orden"]
+        XCTAssertTrue(modo.buttons["Aleatorio"].waitForExistence(timeout: 5) && modo.buttons["Aleatorio"].isSelected,
+                      "Por defecto no es aleatorio")
+        modo.buttons["En orden"].tap()
+        for romaji in ["a", "i", "u", "e"] {
+            esperarLabel("escribir-consigna", "Escribe, \(romaji), hiragana")
+            avanzarEscribir()
+        }
+        esperarLabel("escribir-consigna", "Escribe, o, hiragana")
+        captura("escribir-en-orden")
+
+        app.segmentedControls["escribir-silabario"].buttons["Katakana"].tap()
+        esperarLabel("escribir-consigna", "Escribe, a, katakana")
+        avanzarEscribir()
+        esperarLabel("escribir-consigna", "Escribe, i, katakana")
+
+        // Volver a «En orden» desde aleatorio empieza otra vez por el principio.
+        modo.buttons["Aleatorio"].tap()
+        modo.buttons["En orden"].tap()
+        esperarLabel("escribir-consigna", "Escribe, a, katakana")
+    }
+
+    /// Un trazo suelto (siempre le faltan trazos a あ…お / ア…オ) y «Siguiente».
+    private func avanzarEscribir() {
+        dibujar([((30, 50), (80, 50))])
+        toca("btn-comprobar")
+        toca("btn-siguiente")
+    }
+
     private func el(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }

@@ -8,6 +8,8 @@ import SwiftUI
 /// progreso hasta que lo pida (119). El servidor ya acepta el ejercicio «escritura» para cuando se active.
 struct EscribirVista: View {
     @State private var silabario = Silabario.hiragana
+    /// En orden: あいうえお… ん, luego los de dakuten, y vuelta a empezar (124). Se recuerda entre sesiones (125).
+    @AppStorage("escribir-en-orden") private var enOrden = false
     @State private var cola: [Tarjeta] = []
     @State private var actual: Tarjeta?
     @State private var dibujo = PKDrawing()
@@ -27,6 +29,8 @@ struct EscribirVista: View {
             VStack(spacing: 16) {
                 Segmentado(opciones: Silabario.allCases.map { ($0, $0.nombre) }, seleccion: $silabario,
                            identificador: "escribir-silabario")
+                Segmentado(opciones: [(false, "Aleatorio"), (true, "En orden")], seleccion: $enOrden,
+                           identificador: "escribir-orden")
                 switch Self.plantillas {
                 case let .failure(error):
                     Text("No se pudieron cargar las plantillas de trazos: \(error.localizedDescription)")
@@ -53,6 +57,10 @@ struct EscribirVista: View {
         // Solo si cambió de verdad respecto del kana en pantalla: al fijar el primero (E2E) no se sortea otro.
         .onChange(of: silabario) { _, nuevo in
             guard actual?.silabario != nuevo else { return }
+            cola = []
+            siguiente()
+        }
+        .onChange(of: enOrden) {
             cola = []
             siguiente()
         }
@@ -151,7 +159,8 @@ struct EscribirVista: View {
     private static func mazo(_ s: Silabario) -> [Tarjeta] { Kana.mazo(s, .todos).filter { $0.kana.count == 1 } }
 
     private func siguiente() {
-        if cola.isEmpty { cola = Self.mazo(silabario).shuffled() }
+        // Se saca del final: en orden, el mazo va al revés para que salga primero あ/ア.
+        if cola.isEmpty { cola = enOrden ? Self.mazo(silabario).reversed() : Self.mazo(silabario).shuffled() }
         mostrar(cola.removeLast())
     }
 
