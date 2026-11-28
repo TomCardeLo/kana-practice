@@ -769,36 +769,58 @@ final class KanaUITests: XCTestCase {
         XCTAssertTrue(el("progreso-vacio").exists, "Escribir se coló en el progreso (119)")
     }
 
-    /// «En orden» recorre el silabario desde あ/ア y vuelve a empezar al cambiar de silabario (124).
+    /// «En orden» empieza en あ/ア y no deja pasar sin escribirlo bien; en aleatorio sí (124, 126, 127).
     func testEscribirEnOrden() {
         irA("Escribir")
         let modo = app.segmentedControls["escribir-orden"]
         XCTAssertTrue(modo.buttons["Aleatorio"].waitForExistence(timeout: 5) && modo.buttons["Aleatorio"].isSelected,
                       "Por defecto no es aleatorio")
+        XCTAssertFalse(el("btn-empezar-de-nuevo").exists, "«Empezar de nuevo» aparece en aleatorio (127)")
         modo.buttons["En orden"].tap()
-        for romaji in ["a", "i", "u", "e"] {
-            esperarLabel("escribir-consigna", "Escribe, \(romaji), hiragana")
-            avanzarEscribir()
-        }
-        esperarLabel("escribir-consigna", "Escribe, o, hiragana")
-        captura("escribir-en-orden")
+        esperarLabel("escribir-consigna", "Escribe, a, hiragana")
+        dibujar([((30, 50), (80, 50))])  // un trazo suelto: a あ le faltan dos
+        toca("btn-comprobar")
+        XCTAssertTrue(el("btn-reintentar").waitForExistence(timeout: 5))
+        XCTAssertFalse(el("btn-siguiente").exists, "En orden se puede pasar con el kana mal escrito (126)")
+        captura("escribir-en-orden-sin-siguiente")
+        toca("btn-reintentar")
+        esperarLabel("escribir-consigna", "Escribe, a, hiragana")
 
         app.segmentedControls["escribir-silabario"].buttons["Katakana"].tap()
         esperarLabel("escribir-consigna", "Escribe, a, katakana")
-        avanzarEscribir()
-        esperarLabel("escribir-consigna", "Escribe, i, katakana")
 
-        // Volver a «En orden» desde aleatorio empieza otra vez por el principio.
         modo.buttons["Aleatorio"].tap()
-        modo.buttons["En orden"].tap()
-        esperarLabel("escribir-consigna", "Escribe, a, katakana")
+        XCTAssertFalse(el("btn-empezar-de-nuevo").exists, "«Empezar de nuevo» sigue en aleatorio (127)")
+        dibujar([((30, 50), (80, 50)), ((30, 60), (80, 60)), ((30, 70), (80, 70)), ((30, 80), (80, 80)),
+                 ((30, 90), (80, 90)), ((30, 100), (80, 100))])  // seis rayas paralelas no son ningún kana
+        toca("btn-comprobar")
+        XCTAssertTrue(el("btn-siguiente").waitForExistence(timeout: 5), "En aleatorio ya no se puede pasar tras un fallo (126)")
     }
 
-    /// Un trazo suelto (siempre le faltan trazos a あ…お / ア…オ) y «Siguiente».
-    private func avanzarEscribir() {
-        dibujar([((30, 50), (80, 50))])
+    /// En orden, tras エ bien escrita sigue オ; «Empezar de nuevo» vuelve a ア con el lienzo limpio (124, 127).
+    func testEscribirEnOrdenAvanzaYEmpiezaDeNuevo() {
+        app.terminate()
+        // `-escribir-en-orden YES` va al dominio de argumentos de UserDefaults: arranca ya «En orden».
+        app.launchArguments = ["-uitest", "-uitest-escribir", "エ", "-escribir-en-orden", "YES"]
+        app.launch()
+        irA("Escribir")
+        esperarLabel("escribir-consigna", "Escribe, e, katakana")
+        dibujar([Self.trazosE[1], Self.trazosE[0], Self.trazosE[2]])
         toca("btn-comprobar")
+        esperarLabel("escribir-resultado", "エ, El trazo 1 va en otro orden.")
+        XCTAssertFalse(el("btn-siguiente").exists, "En orden se puede pasar con el kana mal escrito (126)")
+        toca("btn-reintentar")
+        dibujar(Self.trazosE)
+        toca("btn-comprobar")
+        esperarLabel("escribir-resultado", "エ, ¡Bien escrito!")
         toca("btn-siguiente")
+        esperarLabel("escribir-consigna", "Escribe, o, katakana")
+
+        dibujar([((30, 50), (80, 50))])
+        toca("btn-empezar-de-nuevo")
+        esperarLabel("escribir-consigna", "Escribe, a, katakana")
+        XCTAssertFalse(el("btn-comprobar").isEnabled, "«Empezar de nuevo» dejó el dibujo anterior (127)")
+        captura("escribir-empezar-de-nuevo")
     }
 
     private func el(_ id: String) -> XCUIElement {

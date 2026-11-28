@@ -29,8 +29,15 @@ struct EscribirVista: View {
             VStack(spacing: 16) {
                 Segmentado(opciones: Silabario.allCases.map { ($0, $0.nombre) }, seleccion: $silabario,
                            identificador: "escribir-silabario")
-                Segmentado(opciones: [(false, "Aleatorio"), (true, "En orden")], seleccion: $enOrden,
-                           identificador: "escribir-orden")
+                HStack(spacing: 12) {
+                    Segmentado(opciones: [(false, "Aleatorio"), (true, "En orden")], seleccion: $enOrden,
+                               identificador: "escribir-orden")
+                    if enOrden {  // 127
+                        Button("Empezar de nuevo", systemImage: "arrow.counterclockwise") { empezarDeNuevo() }
+                            .labelStyle(.iconOnly).font(.headline).foregroundStyle(Color.tinta)
+                            .accessibilityIdentifier("btn-empezar-de-nuevo")
+                    }
+                }
                 switch Self.plantillas {
                 case let .failure(error):
                     Text("No se pudieron cargar las plantillas de trazos: \(error.localizedDescription)")
@@ -60,10 +67,7 @@ struct EscribirVista: View {
             cola = []
             siguiente()
         }
-        .onChange(of: enOrden) {
-            cola = []
-            siguiente()
-        }
+        .onChange(of: enOrden) { empezarDeNuevo() }
     }
 
     private func ejercicio(_ tarjeta: Tarjeta, _ plantilla: [Trazos.Trazo]) -> some View {
@@ -123,8 +127,11 @@ struct EscribirVista: View {
                     Button("Reintentar") { limpiar() }.buttonStyle(EstiloSecundario())
                         .accessibilityIdentifier("btn-reintentar")
                 }
-                Button("Siguiente") { siguiente() }.buttonStyle(EstiloPrincipal())
-                    .accessibilityIdentifier("btn-siguiente")
+                // En orden no se avanza hasta escribirlo bien (126).
+                if veredicto == .bien || !enOrden {
+                    Button("Siguiente") { siguiente() }.buttonStyle(EstiloPrincipal())
+                        .accessibilityIdentifier("btn-siguiente")
+                }
             }
         } else {
             HStack(spacing: 12) {
@@ -150,6 +157,8 @@ struct EscribirVista: View {
            let fijo = Silabario.allCases.flatMap(Self.mazo).first(where: { $0.kana == argumentos[i + 1] }) {
             silabario = fijo.silabario
             mostrar(fijo)
+            // En orden se sigue desde el kana fijado (el E2E lo usa para llegar a エ sin escribir ア, イ, ウ).
+            if enOrden { cola = Array(Self.mazo(silabario).reversed().prefix(while: { $0 != fijo })) }
         } else {
             siguiente()
         }
@@ -162,6 +171,11 @@ struct EscribirVista: View {
         // Se saca del final: en orden, el mazo va al revés para que salga primero あ/ア.
         if cola.isEmpty { cola = enOrden ? Self.mazo(silabario).reversed() : Self.mazo(silabario).shuffled() }
         mostrar(cola.removeLast())
+    }
+
+    private func empezarDeNuevo() {
+        cola = []
+        siguiente()
     }
 
     private func mostrar(_ tarjeta: Tarjeta) {

@@ -209,3 +209,6 @@ reconoció entre 15 y 60 de 96 kana sueltos, 2026-11-24).
 124. «En orden» sale aleatorio, se salta o repite kana, o al cambiar de silabario o de modo sigue por donde iba en vez
      de empezar en あ/ア. Tras ん sigue con los de dakuten (が…) y al terminar vuelve al principio.
 125. El modo elegido (aleatorio o en orden) se olvida al cerrar la app.
+126. En orden se puede pasar al siguiente con el kana mal escrito (sin «¡Bien escrito!»), o en aleatorio deja de
+     poder pasarse tras un fallo.
+127. «Empezar de nuevo» no vuelve a あ/ア, deja el dibujo o el resultado anterior en pantalla, o aparece en aleatorio.
