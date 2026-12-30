@@ -8,6 +8,7 @@ struct KanaApp: App {
 
     private let contenedor: ModelContainer
     @State private var sincronizador: Sincronizador
+    @State private var japones = JaponesCliente()
 
     init() {
         if Self.enPrueba, let dominio = Bundle.main.bundleIdentifier {
@@ -105,6 +106,7 @@ struct KanaApp: App {
         WindowGroup {
             RaizVista()
                 .environment(sincronizador)
+                .environment(japones)
         }
         .modelContainer(contenedor)
     }
@@ -114,14 +116,18 @@ struct RaizVista: View {
     @Environment(Sincronizador.self) private var sincronizador
     @Environment(\.scenePhase) private var fase
     @State private var pedirConexion = false
+    // Se abre en Japonés; las pruebas E2E de kana (escritas antes de esta pestaña) siguen empezando en Tarjetas.
+    @State private var pestana = ProcessInfo.processInfo.arguments.contains("-uitest") ? "tarjetas" : "japones"
 
     var body: some View {
-        TabView {
-            Tab("Tarjetas", systemImage: "rectangle.on.rectangle.angled") { TarjetasVista() }
-            Tab("Palabras", systemImage: "text.book.closed") { PalabrasVista() }
-            Tab("Leer", systemImage: "character.book.closed.ja") { LecturaVista() }
-            Tab("Escribir", systemImage: "pencil.and.scribble") { EscribirVista() }
-            Tab("Progreso", systemImage: "chart.bar.xaxis") { ProgresoVista() }
+        TabView(selection: $pestana) {
+            // Curso de japonés (mismo progreso que /japones en Deepy). En iPhone, Escribir y Progreso pasan a «Más».
+            Tab("Japonés", systemImage: "graduationcap", value: "japones") { JaponesVista() }
+            Tab("Tarjetas", systemImage: "rectangle.on.rectangle.angled", value: "tarjetas") { TarjetasVista() }
+            Tab("Palabras", systemImage: "text.book.closed", value: "palabras") { PalabrasVista() }
+            Tab("Leer", systemImage: "character.book.closed.ja", value: "leer") { LecturaVista() }
+            Tab("Escribir", systemImage: "pencil.and.scribble", value: "escribir") { EscribirVista() }
+            Tab("Progreso", systemImage: "chart.bar.xaxis", value: "progreso") { ProgresoVista() }
         }
         // Sin `.sidebarAdaptable`: su botón de barra lateral le quitaba sitio a la quinta pestaña (Escribir) y en el
         // iPad vertical «Progreso» quedaba escondida tras una flecha.

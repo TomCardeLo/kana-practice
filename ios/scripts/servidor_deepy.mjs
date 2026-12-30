@@ -50,9 +50,28 @@ await admin.end();
 // Claude simulado (el E2E nunca llama a la API real). POST /__fallar hace que la siguiente llamada responda 529.
 const TEXTO_TUTOR = "Comentario del tutor de prueba: vas bien con la fila de la a.";
 let fallarSiguiente = false;
+// Curso de japonés: Claude responde con el JSON del roleplay (y corrige el primer mensaje del alumno) y
+// ElevenLabs devuelve un MP3 de silencio real (e2e/fixtures de deepy_web), así se prueba la voz de punta a punta.
+const MP3 = readFileSync(path.join(DEEPY_WEB, "e2e/fixtures/silencio.mp3"));
+function respuestaJapones(cuerpo) {
+  const turno = Math.floor(cuerpo.messages.length / 2);
+  return {
+    ja: turno === 0 ? "いらっしゃいませ。おなまえは？" : `はい、わかりました。${turno}ばんめです。`,
+    kana: turno === 0 ? "いらっしゃいませ。おなまえは？" : `はい、わかりました。${turno}ばんめです。`,
+    es: turno === 0 ? "Bienvenido. ¿Cómo te llamas?" : `Sí, entendido. Es el turno ${turno}.`,
+    correccion: turno === 1 ? "Falta la partícula は: se dice «わたしはトムです»." : "",
+    sugerencias: ["わたしはトムです。", "よろしくおねがいします。"],
+    terminado: false,
+  };
+}
 const falso = createServer((req, res) => {
-  req.resume();
+  let datos = "";
+  req.on("data", (d) => (datos += d));
   req.on("end", () => {
+    if (req.url?.startsWith("/v1/text-to-speech/")) {
+      res.writeHead(200, { "content-type": "audio/mpeg" });
+      return res.end(MP3);
+    }
     if (req.url === "/__fallar") {
       fallarSiguiente = true;
       return res.end("ok");
@@ -63,7 +82,9 @@ const falso = createServer((req, res) => {
       return res.end(JSON.stringify({ type: "error", error: { type: "overloaded_error", message: "Overloaded" } }));
     }
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ content: [{ type: "text", text: TEXTO_TUTOR }], usage: { input_tokens: 1, output_tokens: 1 } }));
+    const cuerpo = datos ? JSON.parse(datos) : {};
+    const texto = cuerpo.output_config?.format ? JSON.stringify(respuestaJapones(cuerpo)) : TEXTO_TUTOR;
+    res.end(JSON.stringify({ content: [{ type: "text", text: texto }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }));
   });
 });
 await new Promise((r) => falso.listen(PUERTO + 1, "127.0.0.1", r));
@@ -81,6 +102,10 @@ const app = spawn(process.execPath, [path.join(DEEPY_WEB, "node_modules/next/dis
     DEEPY_ENLACES_SECRET: "secreto-e2e-kana-enlaces-0123456789abcdef",
     ANTHROPIC_API_KEY: "clave-falsa-de-prueba",
     KANA_TUTOR_API_URL: `http://127.0.0.1:${PUERTO + 1}`,
+    JAPONES_CLAUDE_URL: `http://127.0.0.1:${PUERTO + 1}`,
+    ELEVENLABS_API_KEY: "clave-voz-falsa",
+    ELEVENLABS_VOICE_ID: "VozDePrueba0123456789",
+    JAPONES_VOZ_URL: `http://127.0.0.1:${PUERTO + 1}`,
   },
 });
 

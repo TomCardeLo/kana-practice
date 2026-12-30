@@ -297,6 +297,37 @@ final class Sincronizador {
 
     private struct CuerpoError: Decodable { let error: String? }
 
+    /// Petición autenticada a otra parte de la API v1 de Deepy (curso de japonés) con el mismo token y manejo de errores.
+    func api<T: Decodable>(_ metodo: String, _ ruta: String, cuerpo: (some Encodable)? = Optional<String>.none,
+                           lenta: Bool = false) async throws -> T {
+        // Un 401 aquí no borra el token: podría ser un Deepy sin las rutas del curso, y la sincronización de kana
+        // seguiría funcionando. El error se muestra en la pestaña Japonés.
+        try await pedir(metodo, ruta, cuerpo: cuerpo, en: lenta ? sesionTutor : nil)
+    }
+
+    /// Bytes de una ruta autenticada (el MP3 de la voz); los errores llegan con el mismo texto que `api`.
+    func datos(_ ruta: String) async throws -> Data {
+        guard let url = URL(string: base.absoluteString + ruta), let token = llavero.leer() else { throw Fallo.noAutorizado }
+        var req = URLRequest(url: url)
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let datos: Data, respuesta: URLResponse
+        do { (datos, respuesta) = try await sesionTutor.data(for: req) } catch { throw Fallo.sinRed }
+        guard let http = respuesta as? HTTPURLResponse else { throw Fallo.respuestaInvalida }
+        guard http.statusCode == 200 else {
+            let mensaje = (try? JSONDecoder().decode(CuerpoError.self, from: datos))?.error
+            if http.statusCode == 401 { throw Fallo.noAutorizado }
+            throw http.statusCode == 429 || http.statusCode == 503
+                ? Fallo.noDisponible(mensaje ?? "La voz no está disponible (\(http.statusCode)).")
+                : Fallo.servidor(mensaje ?? "Error del servidor (\(http.statusCode)).")
+        }
+        return datos
+    }
+
+    /// URL pública de Deepy (imágenes del curso en /japones/...), sin autenticación.
+    func urlPublica(_ ruta: String) -> URL? {
+        URL(string: base.absoluteString.replacingOccurrences(of: "/api/v1", with: "") + ruta)
+    }
+
     private func pedir<T: Decodable>(_ metodo: String, _ ruta: String, cuerpo: (some Encodable)? = Optional<String>.none,
                                      autenticada: Bool = true, en: URLSession? = nil) async throws -> T {
         guard let url = URL(string: base.absoluteString + ruta) else { throw Fallo.respuestaInvalida }

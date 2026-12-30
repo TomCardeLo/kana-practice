@@ -30,6 +30,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
+        # Curso de japonés: shadowing y conversación con el reconocimiento de voz del sistema (ja-JP).
+        NSMicrophoneUsageDescription: Kana usa el micrófono para que repitas frases en japonés y converses con el tutor.
+        NSSpeechRecognitionUsageDescription: Kana transcribe lo que dices en japonés para compararlo con la frase y enviarlo al tutor.
         # Solo red local (127.0.0.1): el E2E de sincronización habla con un Deepy de prueba por http.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -52,6 +55,9 @@ targets:
       - path: ../datos/vocabulario-n5.json
         buildPhase: resources
       - path: ../datos/kanji-n5.json
+        buildPhase: resources
+      # Oráculo del curso de japonés: la unidad 1 tal como la sirve Deepy (repo hermano deepy_web).
+      - path: ../../deepy_web/data/japones/unidades/u01.json
         buildPhase: resources
     dependencies:
       - target: Kana

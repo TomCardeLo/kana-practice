@@ -873,9 +873,16 @@ final class KanaUITests: XCTestCase {
                 file: file, line: line)
     }
 
-    private func irA(_ pestana: String, file: StaticString = #filePath, line: UInt = #line) {
+    func irA(_ pestana: String, file: StaticString = #filePath, line: UInt = #line) {
         // iPhone: barra de pestañas. iPad en horizontal: barra lateral (celdas) por `.sidebarAdaptable`.
-        let candidatos = [app.tabBars.buttons[pestana], app.cells[pestana], app.buttons[pestana].firstMatch]
+        var candidatos = [app.tabBars.buttons[pestana], app.cells[pestana], app.buttons[pestana].firstMatch]
+        // iPhone con 6 pestañas (Japonés incluida): Escribir y Progreso viven en «Más».
+        if !candidatos.contains(where: \.exists), let mas = ["Más", "More"].map({ app.tabBars.buttons[$0] }).first(where: \.exists) {
+            if !mas.isHittable { ocultarTeclado() }
+            mas.tap()
+            candidatos[1] = app.cells[pestana].firstMatch
+            _ = candidatos[1].waitForExistence(timeout: 3)
+        }
         let boton = candidatos.first(where: \.exists) ?? candidatos[2]
         if !boton.isHittable { ocultarTeclado() }
         XCTAssertTrue(boton.isHittable, "La pestaña \(pestana) no se puede tocar: el teclado la tapa y no hay forma de cerrarlo",
