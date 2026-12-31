@@ -92,8 +92,8 @@ struct JaponesVista: View {
             .padding(.top, 70)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                // La ilustración (agy) llena el fondo sin empujar el ancho; el velo deja leer el texto.
-                JpImagen(ruta: "/japones/hero.webp") { LinearGradient(colors: [.jpPapel2, .jpPapel], startPoint: .top, endPoint: .bottom) }
+                // La ilustración (agy) llena el fondo sin empujar el ancho, anclada arriba para que el Fuji no se corte en el iPad.
+                JpImagen(ruta: "/japones/hero.webp", alineacion: .top) { LinearGradient(colors: [.jpPapel2, .jpPapel], startPoint: .top, endPoint: .bottom) }
                     .overlay(LinearGradient(colors: [Color.jpPapel.opacity(0.96), Color.jpPapel.opacity(0.6), .clear], startPoint: .bottom, endPoint: .top))
             }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))

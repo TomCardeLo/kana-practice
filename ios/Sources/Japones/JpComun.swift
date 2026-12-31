@@ -167,11 +167,14 @@ struct JpBarra: View {
 /// Imagen del curso servida por Deepy (ilustraciones generadas con agy). Si falla, se ve el respaldo.
 struct JpImagen<Respaldo: View>: View {
     let ruta: String
+    var alineacion: Alignment = .center
     @ViewBuilder let respaldo: Respaldo
     @Environment(Sincronizador.self) private var sync
     var body: some View {
         AsyncImage(url: sync.urlPublica(ruta)) { fase in
             if let imagen = fase.image { imagen.resizable().scaledToFill() } else { respaldo }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alineacion)
+        .clipped()
     }
 }
