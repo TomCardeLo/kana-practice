@@ -115,6 +115,7 @@ struct KanaApp: App {
 
 struct RaizVista: View {
     @Environment(Sincronizador.self) private var sincronizador
+    @Environment(JaponesCliente.self) private var japones
     @Environment(\.scenePhase) private var fase
     @State private var pedirConexion = false
     // Se abre en Japonés; las pruebas E2E de kana (escritas antes de esta pestaña) siguen empezando en Tarjetas.
@@ -147,7 +148,13 @@ struct RaizVista: View {
             if !sincronizador.conectado, !silenciar { pedirConexion = true }
         }
         .onChange(of: fase, initial: true) { _, nueva in
-            if nueva == .active { Task { await sincronizador.sincronizar() } }
+            // Al volver: se suben las respuestas y se trae la racha única de Deepy (también la ven Tarjetas y Palabras).
+            if nueva == .active {
+                Task {
+                    await sincronizador.sincronizar()
+                    if sincronizador.conectado { await japones.cargar(con: sincronizador) }
+                }
+            }
         }
     }
 }

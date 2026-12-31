@@ -16,6 +16,7 @@ extension Intento {
 /// cumplirse en Tarjetas, en Leer o al bajar respuestas del otro equipo.
 struct Celebraciones: View {
     @Query(sort: \Intento.fecha, order: .reverse) private var intentos: [Intento]
+    @Environment(JaponesCliente.self) private var jp
     @Environment(\.scenePhase) private var fase
     @State private var aviso: String?
     @State private var disparo = 0
@@ -71,7 +72,7 @@ struct Celebraciones: View {
         if racha.metaCumplida, defaults.string(forKey: Self.claveMeta) != hoy {
             defaults.set(hoy, forKey: Self.claveMeta)  // una vez al día (modo de fallo 64)
             if !metaYaEstaba {
-                textos.append(Mensajes.meta(racha.racha))
+                textos.append(Mensajes.meta(Rachas.unica(local: racha, servidor: jp.estado?.panel.racha).racha))
                 sonido = .meta
             }
         }
@@ -104,6 +105,7 @@ struct Celebraciones: View {
 /// Racha y meta del día. Se calcula con todas las respuestas guardadas, también las bajadas (modo de fallo 75).
 struct ResumenRacha: View {
     @Query private var intentos: [Intento]
+    @Environment(JaponesCliente.self) private var jp
     @Environment(\.dynamicTypeSize) private var tamano
 
     var body: some View {
@@ -113,7 +115,20 @@ struct ResumenRacha: View {
         let disposicion = tamano.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
         disposicion {
             AnilloMeta(hoy: estado.hoy, meta: Rachas.metaDiaria)
-            BloqueRacha(racha: estado.racha, mejor: estado.mejor)
+            let unica = Rachas.unica(local: estado, servidor: jp.estado?.panel.racha)
+            BloqueRacha(racha: unica.racha, mejor: unica.mejor)
         }
+    }
+}
+
+extension Rachas {
+    /// Racha única, la de Deepy: días con 20 min de japonés o con las 50 respuestas de Kana (iPhone, iPad y web).
+    /// Deepy la calcula con lo que ya recibió; si hoy ya se cumplió la meta en este equipo y aún no se subió, se suma
+    /// hoy. Sin datos de Deepy (sin conexión todavía), la racha local de Kana.
+    @MainActor
+    static func unica(local: Estado, servidor: Jp.Racha?) -> (racha: Int, mejor: Int) {
+        guard let s = servidor else { return (local.racha, local.mejor) }
+        let racha = s.racha + (!s.hoyCuenta && local.metaCumplida ? 1 : 0)
+        return (racha, max(s.mejor, racha))
     }
 }
