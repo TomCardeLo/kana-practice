@@ -117,10 +117,71 @@ struct RachaWidget: Widget {
     }
 }
 
+// MARK: Anillo de la sección Kana (respuestas de hoy frente a la meta de 50)
+
+struct EntradaKana: TimelineEntry {
+    let date: Date
+    let estado: EstadoKana?
+}
+
+/// Sin red: lo escribe la app al cambiar las respuestas. Se renueva a medianoche (vuelve a 0) y cada 30 min.
+struct ProveedorKana: TimelineProvider {
+    func placeholder(in _: Context) -> EntradaKana {
+        EntradaKana(date: .now, estado: EstadoKana(respuestasHoy: 32, meta: 50, dia: EstadoWidget.diaDeHoy()))
+    }
+
+    func getSnapshot(in contexto: Context, completion: @escaping (EntradaKana) -> Void) {
+        completion(contexto.isPreview ? placeholder(in: contexto) : EntradaKana(date: .now, estado: EstadoKana.leer()?.paraHoy))
+    }
+
+    func getTimeline(in _: Context, completion: @escaping (Timeline<EntradaKana>) -> Void) {
+        var calendario = Calendar(identifier: .gregorian)
+        calendario.timeZone = TimeZone(identifier: "America/Bogota")!
+        let medianoche = calendario.startOfDay(for: .now.addingTimeInterval(86_400))
+        let siguiente = min(medianoche, .now.addingTimeInterval(30 * 60))
+        completion(Timeline(entries: [EntradaKana(date: .now, estado: EstadoKana.leer()?.paraHoy)], policy: .after(siguiente)))
+    }
+}
+
+struct KanaVista: View {
+    let estado: EstadoKana?
+    var body: some View {
+        let hoy = estado?.respuestasHoy ?? 0, meta = max(estado?.meta ?? 50, 1)
+        ZStack {
+            AccessoryWidgetBackground()
+            Circle().stroke(.primary.opacity(0.25), lineWidth: 5).padding(4)
+            Circle().trim(from: 0, to: min(Double(hoy) / Double(meta), 1))
+                .stroke(.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(4)
+            VStack(spacing: -2) {
+                Text("かな").font(.custom("HiraMinProN-W6", size: 9)).opacity(0.85)
+                Text(estado.map { "\(min($0.respuestasHoy, meta))" } ?? "—").font(.system(size: 19, weight: .bold, design: .rounded))
+                    .minimumScaleFactor(0.6)
+                Text("de \(meta)").font(.system(size: 8, weight: .semibold)).opacity(0.8)
+            }
+        }
+        .widgetAccentable()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(estado.map { "Kana hoy: \($0.respuestasHoy) de \(meta) respuestas" } ?? "Kana: sin datos")
+    }
+}
+
+struct KanaWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "KanaRespuestas", provider: ProveedorKana()) { e in
+            KanaVista(estado: e.estado).containerBackground(.clear, for: .widget)
+        }
+        .configurationDisplayName("Kana hoy")
+        .description("Respuestas de kana de hoy frente a la meta diaria.")
+        .supportedFamilies([.accessoryCircular])
+    }
+}
+
 @main
 struct KanaWidgets: WidgetBundle {
     var body: some Widget {
         MinutosWidget()
         RachaWidget()
+        KanaWidget()
     }
 }

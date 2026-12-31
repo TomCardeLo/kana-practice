@@ -38,9 +38,14 @@ struct EstadoWidget: Codable, Equatable {
     }
 
     func guardar() {
-        guard let grupo = Self.grupoLlavero, let datos = try? JSONEncoder().encode(self) else { return }
-        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Self.servicio,
-                                kSecAttrAccount as String: "estado-widget", kSecAttrAccessGroup as String: grupo]
+        guard let datos = try? JSONEncoder().encode(self) else { return }
+        Self.guardarEnLlavero("estado-widget", datos)
+    }
+
+    static func guardarEnLlavero(_ cuenta: String, _ datos: Data) {
+        guard let grupo = grupoLlavero else { return }
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: servicio,
+                                kSecAttrAccount as String: cuenta, kSecAttrAccessGroup as String: grupo]
         SecItemDelete(q as CFDictionary)
         var nuevo = q
         nuevo[kSecValueData as String] = datos
@@ -51,5 +56,26 @@ struct EstadoWidget: Codable, Equatable {
     /// Visto hoy: si es de otro día, los minutos vuelven a 0 (la racha se mantiene hasta que Deepy diga otra cosa).
     var paraHoy: EstadoWidget {
         dia == Self.diaDeHoy() ? self : EstadoWidget(minutosHoy: 0, meta: meta, racha: racha, dia: Self.diaDeHoy())
+    }
+}
+
+/// La meta diaria de la sección Kana (respuestas de tarjetas, palabras y lectura de hoy) para su widget. Solo la
+/// conoce la app (las respuestas se guardan en el equipo y luego se suben), así que la escribe cada vez que cambia.
+struct EstadoKana: Codable, Equatable {
+    var respuestasHoy: Int
+    var meta: Int
+    var dia: String
+
+    static func leer() -> EstadoKana? {
+        EstadoWidget.llavero("estado-kana").flatMap { try? JSONDecoder().decode(EstadoKana.self, from: $0) }
+    }
+
+    func guardar() {
+        guard let datos = try? JSONEncoder().encode(self) else { return }
+        EstadoWidget.guardarEnLlavero("estado-kana", datos)
+    }
+
+    var paraHoy: EstadoKana {
+        dia == EstadoWidget.diaDeHoy() ? self : EstadoKana(respuestasHoy: 0, meta: meta, dia: EstadoWidget.diaDeHoy())
     }
 }

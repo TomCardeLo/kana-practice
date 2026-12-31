@@ -1,5 +1,6 @@
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 @main
 struct KanaApp: App {
@@ -133,6 +134,7 @@ struct RaizVista: View {
         // iPad vertical «Progreso» quedaba escondida tras una flecha.
         .tint(.shu)  // washi: la pestaña activa en bermellón, como en el diseño
         .overlay(alignment: .top) { Celebraciones() }
+        .background { WidgetKana() }
         .sheet(isPresented: $pedirConexion) { ConexionVista() }
         // La sesión venció a mitad de una sincronización: se vuelve a pedir, no solo se dice en Progreso.
         .onChange(of: sincronizador.necesitaConexion) { _, pedir in if pedir { pedirConexion = true } }
@@ -147,5 +149,19 @@ struct RaizVista: View {
         .onChange(of: fase, initial: true) { _, nueva in
             if nueva == .active { Task { await sincronizador.sincronizar() } }
         }
+    }
+}
+
+/// Mantiene al día el widget «Kana hoy»: cada vez que cambian las respuestas de hoy, las guarda para el widget.
+private struct WidgetKana: View {
+    @Query private var intentos: [Intento]
+    var body: some View {
+        let hoy = Rachas.calcular(intentos.map(\.fecha)).hoy
+        Color.clear
+            .onChange(of: hoy, initial: true) { _, valor in
+                EstadoKana(respuestasHoy: valor, meta: Rachas.metaDiaria, dia: EstadoWidget.diaDeHoy()).guardar()
+                WidgetCenter.shared.reloadTimelines(ofKind: "KanaRespuestas")
+            }
+            .accessibilityHidden(true)
     }
 }
