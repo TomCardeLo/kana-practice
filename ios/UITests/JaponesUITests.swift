@@ -22,7 +22,9 @@ final class JaponesUITests: XCTestCase {
 
     private struct Unidad: Decodable {
         struct Punto: Decodable { let patron: String }
-        struct Ejercicio: Decodable { let tipo: String; let es: String; let correcta: Int?; let solucion: [String]? }
+        struct Ejercicio: Decodable { let tipo: String; let es: String; let correcta: Int?; let solucion_kana: [String]? }
+        struct Palabra: Decodable { let ja: String; let kana: String }
+        let vocabulario: [Palabra]
         struct Tarea: Decodable { let es: String; let respuestas: [String] }
         let gramatica: [Punto]
         let ejercicios: [Ejercicio]
@@ -92,6 +94,10 @@ final class JaponesUITests: XCTestCase {
         }
         let xpAntes = numero(el("jp-xp-hoy").label)
         let totalAntes = total(progreso.label)
+        // Kanji graduales: sin estudiar 私, la primera tarjeta (私) se muestra en kana.
+        let palabra = Self.u01.vocabulario[0]
+        XCTAssertNotEqual(palabra.ja, palabra.kana)
+        esperar(el("jp-tarjeta-frente"), "label == '\(palabra.kana)'", 10)
         captura("japones-repaso")
         toca("jp-revelar")
         XCTAssertTrue(el("jp-respuesta").waitForExistence(timeout: 5))
@@ -120,7 +126,7 @@ final class JaponesUITests: XCTestCase {
             if ej.tipo == "hueco", let correcta = ej.correcta {
                 let opciones = app.descendants(matching: .any).matching(identifier: "jp-opcion")
                 opciones.element(boundBy: correcta).tap()
-            } else if let solucion = ej.solucion {
+            } else if let solucion = ej.solucion_kana {  // sin kanji estudiados, las fichas salen en kana
                 for f in solucion {
                     app.buttons.matching(identifier: "jp-ficha").matching(NSPredicate(format: "label == %@", f)).firstMatch.tap()
                 }

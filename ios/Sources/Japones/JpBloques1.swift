@@ -113,28 +113,29 @@ struct JpRepaso: View {
         JpTarjeta(relleno: 26) {
             VStack(spacing: 12) {
                 if let p = t.tarjeta.palabra {
-                    if t.produccion { Text(p.es).font(.title.bold()) } else { Text(p.ja).font(.mincho(56, relativeTo: .largeTitle)) }
+                    if t.produccion { Text(p.es).font(.title.bold()) } else { Text(JpKanji.escrito(p.ja, p.kana)).font(.mincho(56, relativeTo: .largeTitle)).accessibilityIdentifier("jp-tarjeta-frente") }
                 } else if let k = t.tarjeta.kanji {
                     Text(k.k).font(.mincho(96, relativeTo: .largeTitle))
                 } else if let f = t.tarjeta.frase {
-                    Text(f.ja).font(.mincho(28, relativeTo: .title)).multilineTextAlignment(.center)
-                    JpBotonAudio(texto: f.ja)
+                    Text(JpKanji.escrito(f.ja, f.kana)).font(.mincho(28, relativeTo: .title)).multilineTextAlignment(.center)
+                        .accessibilityIdentifier("jp-tarjeta-frente")
+                    JpBotonAudio(texto: f.kana)
                 }
                 if revelada {
                     Divider()
                     VStack(spacing: 6) {
                         if let p = t.tarjeta.palabra {
-                            if t.produccion { Text(p.ja).font(.mincho(44, relativeTo: .largeTitle)) }
-                            Text(p.kana).font(.title3)
+                            if t.produccion { Text(JpKanji.escrito(p.ja, p.kana)).font(.mincho(44, relativeTo: .largeTitle)) }
+                            if p.ja != p.kana { Text(JpKanji.otra(p.ja, p.kana)).font(.title3) }
                             if !t.produccion { Text(p.es).font(.title2.bold()) }
-                            JpBotonAudio(texto: p.ja)
+                            JpBotonAudio(texto: p.kana)
                         } else if let k = t.tarjeta.kanji {
                             Text(k.lecturas).font(.title3)
                             Text(k.es).font(.title2.bold())
                             Text("\(k.ejemplo.ja)（\(k.ejemplo.kana)）· \(k.ejemplo.es)").font(.footnote).foregroundStyle(Color.jpTintaSuave)
-                            JpBotonAudio(texto: k.ejemplo.ja)
+                            JpBotonAudio(texto: k.ejemplo.kana)
                         } else if let f = t.tarjeta.frase {
-                            Text(f.kana).font(.body)
+                            if f.ja != f.kana { Text(JpKanji.otra(f.ja, f.kana)).font(.body) }
                             Text(f.es).font(.title3.bold())
                         }
                     }
@@ -196,7 +197,7 @@ struct JpLeccion: View {
                 }
                 ForEach(g.ejemplos) { e in
                     HStack(spacing: 10) {
-                        JpBotonAudio(texto: e.ja, compacto: true)
+                        JpBotonAudio(texto: e.kana, compacto: true)
                         JpFrase(ja: e.ja, kana: e.kana, es: e.es)
                     }
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
@@ -238,6 +239,17 @@ struct JpEjercicioVista: View {
     private func ver(_ t: String) -> String {
         modo == .romaji && t.allSatisfy({ ("\u{3040}" ... "\u{30FF}").contains($0) }) ? JpTexto.aRomaji(t) : t
     }
+    /// Kanji graduales: si el ejercicio lleva kanji aún no estudiados (o se pide romaji), va entero en kana.
+    private var enKana: Bool {
+        if modo == .romaji { return true }
+        switch ej {
+        case let .hueco(frase, _, opciones, _, _, fraseKana, opcionesKana):
+            let ja = frase + opciones.joined()
+            return JpKanji.escrito(ja, fraseKana + opcionesKana.joined()) != ja
+        case let .ordenar(_, _, solucion, _, solucionKana):
+            return JpKanji.escrito(solucion.joined(), solucionKana.joined()) != solucion.joined()
+        }
+    }
 
     var body: some View {
         JpTarjeta {
@@ -252,7 +264,9 @@ struct JpEjercicioVista: View {
                     Text("Lee el japonés. Si necesitas la pista, cambia a «Español».").font(.caption).foregroundStyle(Color.jpTintaSuave)
                 }
                 switch ej {
-                case let .hueco(frase, _, opciones, correcta, explicacion):
+                case let .hueco(fraseJa, _, opcionesJa, correcta, explicacion, fraseKana, opcionesKana):
+                    let frase = enKana ? fraseKana : fraseJa
+                    let opciones = enKana ? opcionesKana : opcionesJa
                     Text(frase.replacingOccurrences(of: "＿＿", with: elegida.map { "［\(opciones[$0])］" } ?? "＿＿"))
                         .font(.mincho(24, relativeTo: .title2))
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
@@ -265,8 +279,9 @@ struct JpEjercicioVista: View {
                             .accessibilityIdentifier("jp-opcion")
                         }
                     }
-                    if resultado != nil { resultadoVista(explicacion: explicacion, correcta: nil) }
-                case let .ordenar(_, piezas, solucion):
+                    if resultado != nil { resultadoVista(explicacion: explicacion, correcta: nil, audio: nil) }
+                case let .ordenar(_, piezasJa, solucionJa, piezasKana, solucionKana):
+                    let piezas = enKana ? piezasKana : piezasJa
                     FlujoLayout {
                         ForEach(Array(orden.enumerated()), id: \.offset) { pos, k in
                             ficha(ver(piezas[k])) { if resultado == nil { orden.remove(at: pos) } }
@@ -277,14 +292,14 @@ struct JpEjercicioVista: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(style: StrokeStyle(lineWidth: 1.5, dash: [5])).foregroundStyle(Color.jpBorde))
                     FlujoLayout {
                         ForEach(fichas.filter { !orden.contains($0.i) }, id: \.i) { x in
-                            ficha(ver(x.f)) { if resultado == nil { orden.append(x.i) } }.accessibilityIdentifier("jp-ficha")
+                            ficha(ver(piezas[x.i])) { if resultado == nil { orden.append(x.i) } }.accessibilityIdentifier("jp-ficha")
                         }
                     }
                     if resultado == nil {
-                        Button("Comprobar") { comprobar(orden.map { piezas[$0] }.joined() == solucion.joined()) }
+                        Button("Comprobar") { comprobar(orden.map { piezasJa[$0] }.joined() == solucionJa.joined()) }
                             .buttonStyle(JpBoton()).disabled(orden.count != piezas.count).accessibilityIdentifier("jp-comprobar")
                     } else {
-                        resultadoVista(explicacion: nil, correcta: solucion.joined())
+                        resultadoVista(explicacion: nil, correcta: (enKana ? solucionKana : solucionJa).joined(), audio: solucionKana.joined())
                     }
                 }
                 if resultado != nil {
@@ -295,7 +310,7 @@ struct JpEjercicioVista: View {
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("jp-ejercicio")
         .onAppear {
-            if case let .ordenar(_, piezas, _) = ej, fichas.isEmpty { fichas = piezas.enumerated().map { ($1, $0) }.shuffled() }
+            if case let .ordenar(_, piezas, _, _, _) = ej, fichas.isEmpty { fichas = piezas.enumerated().map { ($1, $0) }.shuffled() }
         }
     }
 
@@ -324,14 +339,14 @@ struct JpEjercicioVista: View {
         responder(ok)
     }
 
-    private func resultadoVista(explicacion: String?, correcta: String?) -> some View {
+    private func resultadoVista(explicacion: String?, correcta: String?, audio: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(resultado == true ? "¡Correcto! 正解" : "No del todo").bold()
             if let explicacion { Text(explicacion).font(.subheadline) }
             if modo != .es { Text("«\(ej.es)»").font(.subheadline).foregroundStyle(Color.jpAi) }
             if let correcta {
                 if resultado == false { Text("Correcto: \(correcta)").font(.mincho(18)) }
-                JpBotonAudio(texto: correcta, compacto: true)
+                if let audio { JpBotonAudio(texto: audio, compacto: true) }
             }
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -412,7 +427,7 @@ struct JpLineaEscucha: View {
                 }
                 HStack(spacing: 12) {
                     Text(linea.hablante).font(.mincho(18)).frame(width: 52, height: 52).background(Color.jpPapel2, in: Circle())
-                    JpBotonAudio(texto: linea.ja)
+                    JpBotonAudio(texto: linea.kana)
                     Text("Escucha y elige qué dijo.").font(.footnote).foregroundStyle(Color.jpTintaSuave)
                 }
                 ForEach(opciones, id: \.self) { j in
@@ -462,7 +477,7 @@ struct JpDictado: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("DICTADO \(numero) DE \(total)").font(.caption.bold()).tracking(1.5).foregroundStyle(Color.jpAi)
                 HStack(spacing: 12) {
-                    JpBotonAudio(texto: frase.ja)
+                    JpBotonAudio(texto: frase.kana)
                     Text("Escribe lo que oyes, en kana o en romaji.").font(.footnote).foregroundStyle(Color.jpTintaSuave)
                 }
                 TextField("わたしは…", text: $texto)
@@ -479,6 +494,7 @@ struct JpDictado: View {
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(resultado == true ? "¡Perfecto! よくできました" : "Casi: compara con la frase").bold()
+                        if resultado == false { JpDiferencias(tramos: JpTexto.diferencias(texto, frase.kana)) }
                         JpFrase(ja: frase.ja, kana: frase.kana, es: frase.es)
                     }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -499,5 +515,35 @@ struct JpDictado: View {
         let ok = JpTexto.coincide(texto, [frase.kana, frase.ja])
         withAnimation { resultado = ok }
         responder(ok)
+    }
+}
+
+/// Lo escrito frente a la frase: en rojo lo que sobra o está mal, y resaltado en la correcta lo que faltó o cambia.
+struct JpDiferencias: View {
+    let tramos: [JpTexto.Tramo]
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
+            GridRow {
+                Text("Escribiste").font(.caption.bold()).foregroundStyle(Color.jpTintaSuave)
+                linea(tramos.filter { !$0.tuyo.isEmpty }.map { ($0.tuyo, $0.tipo) }, marca: Color.jpShu, tachar: true)
+                    .accessibilityIdentifier("jp-dif-tuyo")
+            }
+            GridRow {
+                Text("Correcto").font(.caption.bold()).foregroundStyle(Color.jpTintaSuave)
+                linea(tramos.filter { !$0.bien.isEmpty }.map { ($0.bien, $0.tipo) }, marca: Color.jpMatcha, tachar: false)
+                    .accessibilityIdentifier("jp-dif-bien")
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("jp-diferencias")
+    }
+
+    /// Una línea en un solo Text (para que parta como texto): los tramos distintos van marcados.
+    private func linea(_ partes: [(String, JpTexto.Tramo.Tipo)], marca: Color, tachar: Bool) -> Text {
+        partes.reduce(Text("")) { acumulado, parte in
+            let t = Text(parte.0)
+            guard parte.1 != .igual else { return acumulado + t }
+            return acumulado + t.bold().foregroundColor(marca).strikethrough(tachar, color: marca).underline(!tachar, color: marca)
+        }
+        .font(.mincho(19))
     }
 }

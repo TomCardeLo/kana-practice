@@ -33,7 +33,7 @@ struct RepasoHoy: View {
                 Button { empezar(plan.sesion) } label: {
                     Label("Repasar ahora (\(plan.sesion.count))", systemImage: "arrow.right").labelStyle(TextoYIcono())
                 }
-                .buttonStyle(EstiloPrincipal())
+                .buttonStyle(EstiloPrincipal(acento: true))
                 .accessibilityIdentifier("btn-repasar")
             }
         }

@@ -8,10 +8,15 @@ enum JpTexto {
 
     /// Sin puntuación ni espacios; romaji y katakana a hiragana; «ー» como vocal larga (スーパー = すうぱあ = su-pa-).
     static func normalizar(_ texto: String) -> String {
-        let limpio = String(String.UnicodeScalarView(
-            texto.precomposedStringWithCompatibilityMapping.lowercased().unicodeScalars.filter { !puntuacion.contains($0) }
-        )).replacingOccurrences(of: "-", with: "ー")
-        let hiragana = Romaji.deKatakanaAHiragana(Romaji.aHiragana(limpio))
+        // Palabra a palabra: el espacio marca dónde acaba ん en romaji («hon o» = ほんを, no ほの), como en la web.
+        let hiragana = texto.precomposedStringWithCompatibilityMapping.lowercased()
+            .split(whereSeparator: { $0.isWhitespace })
+            .map { palabra in
+                let limpio = String(String.UnicodeScalarView(palabra.unicodeScalars.filter { !puntuacion.contains($0) }))
+                    .replacingOccurrences(of: "-", with: "ー")
+                return Romaji.deKatakanaAHiragana(Romaji.aHiragana(limpio))
+            }
+            .joined()
         var salida = ""
         for c in hiragana {
             if c == "ー", let previo = salida.last, let vocal = Romaji.aRomaji(String(previo)).last, let kana = vocales[vocal] {
@@ -23,9 +28,61 @@ enum JpTexto {
         return salida
     }
 
+    /// ¿Coincide con alguna aceptada? Las partículas は/へ/を valen como suenan (wa/e/o), como en la web.
     static func coincide(_ respuesta: String, _ aceptadas: [String]) -> Bool {
         let r = normalizar(respuesta)
-        return !r.isEmpty && aceptadas.contains { normalizar($0) == r }
+        return !r.isEmpty && aceptadas.contains { normalizar($0) == r || diferencias(respuesta, $0).allSatisfy { $0.tipo == .igual } }
+    }
+
+    // Partículas que se escriben distinto de como suenan. Fuera del inicio de la frase se acepta la forma que se oye.
+    // ponytail: no distingue partícula de sílaba (acepta «wana» por はな a mitad de frase), igual que la web.
+    private static let particula: [Character: Character] = ["は": "わ", "へ": "え", "を": "お"]
+    private static func igual(_ bien: Character, _ tuyo: Character, _ pos: Int) -> Bool {
+        bien == tuyo || (pos > 0 && particula[bien] == tuyo)
+    }
+
+    struct Tramo: Equatable {
+        enum Tipo { case igual, cambio, sobra, falta }
+        var tipo: Tipo
+        var bien: String
+        var tuyo: String
+    }
+
+    /// Alinea lo escrito con la frase correcta (Levenshtein por carácter, ya normalizados) para mostrar qué falló.
+    static func diferencias(_ respuesta: String, _ correcta: String) -> [Tramo] {
+        let x = Array(normalizar(correcta)), y = Array(normalizar(respuesta))
+        var d = Array(repeating: Array(repeating: 0, count: y.count + 1), count: x.count + 1)
+        for i in 0 ... x.count { d[i][0] = i }
+        for j in 0 ... y.count { d[0][j] = j }
+        if !x.isEmpty && !y.isEmpty {
+            for i in 1 ... x.count {
+                for j in 1 ... y.count {
+                    d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (igual(x[i - 1], y[j - 1], i - 1) ? 0 : 1))
+                }
+            }
+        }
+        var tramos: [Tramo] = []
+        func poner(_ tipo: Tramo.Tipo, _ bien: String, _ tuyo: String) {
+            if let primero = tramos.first, primero.tipo == tipo {
+                tramos[0] = Tramo(tipo: tipo, bien: bien + primero.bien, tuyo: tuyo + primero.tuyo)
+            } else {
+                tramos.insert(Tramo(tipo: tipo, bien: bien, tuyo: tuyo), at: 0)
+            }
+        }
+        var i = x.count, j = y.count
+        while i > 0 || j > 0 {
+            if i > 0, j > 0, d[i][j] == d[i - 1][j - 1] + (igual(x[i - 1], y[j - 1], i - 1) ? 0 : 1) {
+                poner(igual(x[i - 1], y[j - 1], i - 1) ? .igual : .cambio, String(x[i - 1]), String(y[j - 1]))
+                i -= 1; j -= 1
+            } else if i > 0, d[i][j] == d[i - 1][j] + 1 {
+                poner(.falta, String(x[i - 1]), "")
+                i -= 1
+            } else {
+                poner(.sobra, "", String(y[j - 1]))
+                j -= 1
+            }
+        }
+        return tramos
     }
 
     /// Parecido de 0 a 1 (Levenshtein sobre lo normalizado), para el shadowing.

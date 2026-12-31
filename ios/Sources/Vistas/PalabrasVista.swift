@@ -47,8 +47,8 @@ struct PalabrasVista: View {
             }
             .background(Color.papel)
             .navigationTitle("Palabras")
-            // En juego, toda la altura para la pregunta y las 4 opciones.
-            .toolbarVisibility(ronda?.terminada == false ? .hidden : .automatic, for: .navigationBar)
+            // La cabecera con kanji hace de título; en juego, toda la altura para la pregunta y las 4 opciones.
+            .toolbarVisibility(ronda?.terminada == true ? .automatic : .hidden, for: .navigationBar)
         }
         .onChange(of: fase) { _, nueva in
             escenaActiva = nueva == .active
@@ -140,7 +140,7 @@ struct PalabrasVista: View {
                 }
             }
             Button("Volver") { self.ronda = nil }
-                .buttonStyle(.borderedProminent).tint(.verde)
+                .buttonStyle(EstiloPrincipal())
                 .accessibilityIdentifier("btn-volver")
         }
     }
@@ -245,6 +245,7 @@ private struct PlanPalabras: View {
         let vistas = Set(pasos.map(\.clave)).intersection(porClave.keys).count
 
         VStack(alignment: .leading, spacing: 16) {
+            CabeceraKanji(kanji: "言葉", titulo: "Palabras", subtitulo: "Vocabulario y kanji N5")
             ResumenRacha()
             Segmentado(opciones: [(Pregunta.Tipo.vocabulario, "Vocabulario"), (.kanji, "Kanji")], seleccion: $tipo,
                        identificador: "palabras-tipo")

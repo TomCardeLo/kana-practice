@@ -50,6 +50,7 @@ final class JaponesCliente {
             if nuevoCurso.version != curso?.version { Self.guardar(nuevoCurso) }
             curso = nuevoCurso
             let e = try await nuevoEstado
+            JpKanji.conocidos = Set(e.sesion.kanjiConocidos)
             estado = e
             error = nil
             return e
@@ -73,7 +74,11 @@ final class JaponesCliente {
 
     private static func cursoGuardado() -> Jp.Curso? {
         guard let datos = try? Data(contentsOf: urlCurso) else { return nil }
-        return try? JSONDecoder().decode(Jp.Curso.self, from: datos)
+        do { return try JSONDecoder().decode(Jp.Curso.self, from: datos) } catch {
+            // Un curso guardado con un formato anterior: se descarta y se baja de nuevo (sin red, se ve el aviso JI2).
+            log.error("Curso guardado ilegible, se descarta: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     private static func guardar(_ curso: Jp.Curso) {

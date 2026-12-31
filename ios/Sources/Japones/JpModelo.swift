@@ -31,10 +31,14 @@ enum Jp {
     }
 
     enum Ejercicio: Codable, Hashable {
-        case hueco(frase: String, es: String, opciones: [String], correcta: Int, explicacion: String)
-        case ordenar(es: String, fichas: [String], solucion: [String])
+        // Los campos *Kana son la misma frase toda en kana: se muestran mientras sus kanji no se hayan estudiado.
+        case hueco(frase: String, es: String, opciones: [String], correcta: Int, explicacion: String, fraseKana: String, opcionesKana: [String])
+        case ordenar(es: String, fichas: [String], solucion: [String], fichasKana: [String], solucionKana: [String])
 
-        private enum Claves: String, CodingKey { case tipo, frase, es, opciones, correcta, explicacion, fichas, solucion }
+        private enum Claves: String, CodingKey {
+            case tipo, frase, es, opciones, correcta, explicacion, fichas, solucion
+            case fraseKana = "frase_kana", opcionesKana = "opciones_kana", fichasKana = "fichas_kana", solucionKana = "solucion_kana"
+        }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Claves.self)
@@ -42,10 +46,12 @@ enum Jp {
             case "hueco":
                 self = .hueco(frase: try c.decode(String.self, forKey: .frase), es: try c.decode(String.self, forKey: .es),
                               opciones: try c.decode([String].self, forKey: .opciones), correcta: try c.decode(Int.self, forKey: .correcta),
-                              explicacion: try c.decode(String.self, forKey: .explicacion))
+                              explicacion: try c.decode(String.self, forKey: .explicacion),
+                              fraseKana: try c.decode(String.self, forKey: .fraseKana), opcionesKana: try c.decode([String].self, forKey: .opcionesKana))
             case "ordenar":
                 self = .ordenar(es: try c.decode(String.self, forKey: .es), fichas: try c.decode([String].self, forKey: .fichas),
-                                solucion: try c.decode([String].self, forKey: .solucion))
+                                solucion: try c.decode([String].self, forKey: .solucion),
+                                fichasKana: try c.decode([String].self, forKey: .fichasKana), solucionKana: try c.decode([String].self, forKey: .solucionKana))
             case let otro:
                 throw DecodingError.dataCorruptedError(forKey: .tipo, in: c, debugDescription: "Ejercicio desconocido: \(otro)")
             }
@@ -54,17 +60,19 @@ enum Jp {
         func encode(to encoder: Encoder) throws {
             var c = encoder.container(keyedBy: Claves.self)
             switch self {
-            case let .hueco(frase, es, opciones, correcta, explicacion):
+            case let .hueco(frase, es, opciones, correcta, explicacion, fraseKana, opcionesKana):
                 try c.encode("hueco", forKey: .tipo); try c.encode(frase, forKey: .frase); try c.encode(es, forKey: .es)
                 try c.encode(opciones, forKey: .opciones); try c.encode(correcta, forKey: .correcta); try c.encode(explicacion, forKey: .explicacion)
-            case let .ordenar(es, fichas, solucion):
+                try c.encode(fraseKana, forKey: .fraseKana); try c.encode(opcionesKana, forKey: .opcionesKana)
+            case let .ordenar(es, fichas, solucion, fichasKana, solucionKana):
                 try c.encode("ordenar", forKey: .tipo); try c.encode(es, forKey: .es)
                 try c.encode(fichas, forKey: .fichas); try c.encode(solucion, forKey: .solucion)
+                try c.encode(fichasKana, forKey: .fichasKana); try c.encode(solucionKana, forKey: .solucionKana)
             }
         }
 
         var es: String {
-            switch self { case let .hueco(_, es, _, _, _), let .ordenar(es, _, _): es }
+            switch self { case let .hueco(_, es, _, _, _, _, _), let .ordenar(es, _, _, _, _): es }
         }
     }
 
@@ -204,7 +212,8 @@ enum Jp {
         let kanji: Kanji?
 
         /// Lo que se escucha de la tarjeta.
-        var audio: String { palabra?.ja ?? frase?.ja ?? kanji?.ejemplo.ja ?? "" }
+        /// Lo que se manda a la voz: siempre la lectura en kana (con kanji, la voz multilingüe puede leerlo en chino).
+        var audio: String { palabra?.kana ?? frase?.kana ?? kanji?.ejemplo.kana ?? "" }
     }
 
     struct TarjetaDeHoy: Codable, Hashable {
@@ -218,6 +227,7 @@ enum Jp {
         let pasosHechos: [String]
         let cola: [TarjetaDeHoy]
         let nuevasPausadas: Bool
+        let kanjiConocidos: [String]
         let minutosHoy: Int
         let xpHoy: Int
     }

@@ -1,20 +1,22 @@
 import SwiftUI
 
-// Componentes de la dirección «Matcha» (lienzo «Kana rediseño», opción C): superficies blancas elevadas, tinta azul
-// marino, verde como único acento. Cada pieza es su propia vista con entradas mínimas (skill swiftui-specialist:
+// Componentes «washi» (lienzo «Kana · rediseño washi», aprobado el 2026-12-30): papel de tarjeta, tinta sumi,
+// bermellón para la acción y oro para la racha, como la pestaña Japonés. Cada pieza es su propia vista con entradas mínimas (skill swiftui-specialist:
 // una vista por sección, invalidación acotada).
 
-/// Botón principal: tinta llena, texto claro, 56 pt.
+/// Botón principal: cápsula de tinta (o bermellón con `acento`) con la sombra «hundida» de Japonés, 52 pt.
 struct EstiloPrincipal: ButtonStyle {
+    var acento = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .foregroundStyle(Color.papel)
-            .background(Color.tinta, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .padding(.horizontal, 18).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .foregroundStyle(acento ? Color.white : Color.papel)
+            .background(acento ? Color.shu : Color.tinta, in: Capsule())
+            .offset(y: configuration.isPressed ? 2 : 0)
+            .shadow(color: (acento ? Color.shu : .black).opacity(0.5), radius: 0, y: configuration.isPressed ? 1 : 3)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
@@ -29,8 +31,9 @@ struct EstiloSecundario: ButtonStyle {
             .foregroundStyle(Color.tinta)
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .background(Color.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .background(Color.superficie, in: Capsule())
+            .overlay(Capsule().stroke(Color.linea))
+            .contentShape(Capsule())
             .opacity(activo ? (configuration.isPressed ? 0.7 : 1) : 0.5)
     }
 }
@@ -46,7 +49,7 @@ struct Ficha: View {
             .font(.subheadline.weight(.bold))
             .foregroundStyle(tinta)
             .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(fondo, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(fondo, in: Capsule())
     }
 }
 
@@ -123,7 +126,7 @@ struct BarraJuego: View {
                 .accessibilityIdentifier("progreso")
             if combo >= 3 {
                 Text("×\(combo)")
-                    .font(.subheadline.weight(.black)).foregroundStyle(Color.verde)
+                    .font(.subheadline.weight(.black)).foregroundStyle(Color.shu)
                     .accessibilityLabel("Combo de \(combo)")
                     .accessibilityIdentifier("combo")
                     .transition(.scale.combined(with: .opacity))
@@ -137,7 +140,7 @@ private struct BarraGruesa: ProgressViewStyle {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.chip)
-                Capsule().fill(Color.verde).frame(width: geo.size.width * (configuration.fractionCompleted ?? 0))
+                Capsule().fill(Color.shu).frame(width: geo.size.width * (configuration.fractionCompleted ?? 0))
             }
         }
         .frame(height: 10)
@@ -155,12 +158,12 @@ struct AnilloMeta: View {
         let fraccion = min(Double(hoy) / Double(max(meta, 1)), 1)
         VStack(spacing: 8) {
             ZStack {
-                Circle().stroke(Color.chip, lineWidth: 10)
+                Circle().stroke(Color.linea, lineWidth: 10)
                 Circle().trim(from: 0, to: fraccion)
-                    .stroke(Color.verde, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .stroke(Color.shu, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
-                    Text("\(min(hoy, meta))").font(.title.weight(.black)).monospacedDigit()
+                    Text("\(min(hoy, meta))").font(.mincho(30, relativeTo: .title)).monospacedDigit()
                     Text("de \(meta)").font(.caption.weight(.medium)).foregroundStyle(Color.tintaSuave)
                 }
             }
@@ -176,25 +179,25 @@ struct AnilloMeta: View {
     }
 }
 
-/// Racha en verde con 続 («continuar») de marca de agua.
+/// Racha en tinta con el oro de Japonés y 続 («continuar») de marca de agua.
 struct BloqueRacha: View {
     let racha: Int
     let mejor: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Racha").font(.subheadline.weight(.bold)).opacity(0.9)
+            Label("Racha", systemImage: "flame.fill").font(.subheadline.weight(.bold)).foregroundStyle(Color.oro)
             Spacer(minLength: 0)
-            Text("\(racha)").font(.system(size: 52, weight: .black)).monospacedDigit().minimumScaleFactor(0.6)
+            Text("\(racha)").font(.mincho(52, relativeTo: .largeTitle)).monospacedDigit().minimumScaleFactor(0.6)
             Text(racha == 1 ? "día · mejor \(mejor)" : "días · mejor \(mejor)").font(.subheadline.weight(.medium)).opacity(0.9)
         }
-        // Papel sobre verde (no blanco fijo): contraste suficiente en los dos temas.
+        // Papel sobre tinta: en oscuro se invierten los dos, el contraste se mantiene.
         .foregroundStyle(Color.papel)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
         .padding(16)
         .background {
             ZStack(alignment: .bottomTrailing) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.verde)
+                RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.tinta)
                 Text("続").font(.kana(140)).foregroundStyle(Color.papel.opacity(0.14)).offset(x: 14, y: 34)
                     .accessibilityHidden(true)
             }

@@ -57,8 +57,8 @@ struct EscribirVista: View {
             .frame(maxWidth: .infinity)
             .padding(20)
             .background(Color.papel)
-            .navigationTitle("Escribir")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("書く · Escribir")
+            .navigationBarTitleDisplayMode(.inline)  // sin cabecera grande: el lienzo necesita la altura
         }
         .onAppear { if actual == nil { arrancar() } }
         // Solo si cambió de verdad respecto del kana en pantalla: al fijar el primero (E2E) no se sortea otro.

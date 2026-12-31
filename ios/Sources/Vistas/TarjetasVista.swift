@@ -47,9 +47,8 @@ struct TarjetasVista: View {
             .background(Color.papel)
             .overlay { Confeti(disparo: confeti) }
             .navigationTitle("Tarjetas")
-            // Oculta solo mientras se juega (también en la pausa de la última vida); en el resumen vuelve.
-            .toolbarVisibility(ronda != nil && (ronda?.resultado == nil || lecturaError != nil) ? .hidden : .automatic,
-                               for: .navigationBar)
+            // La cabecera con kanji hace de título: la barra solo se ve en el resumen.
+            .toolbarVisibility(ronda?.resultado != nil && lecturaError == nil ? .automatic : .hidden, for: .navigationBar)
         }
         .onChange(of: fase) { _, nueva in
             escenaActiva = nueva == .active
@@ -67,6 +66,7 @@ struct TarjetasVista: View {
 
     private var configuracion: some View {
         VStack(alignment: .leading, spacing: 16) {
+            CabeceraKanji(kanji: "仮名", titulo: "Tarjetas", subtitulo: "Lectura de hiragana y katakana", ilustracion: true)
             ResumenRacha()
             RepasoHoy(empezar: empezarRepaso)
             RondaLibre(config: $config, empezar: empezar)
@@ -196,18 +196,16 @@ struct TarjetasVista: View {
                 if ronda.repaso {
                     // Al volver, «Hoy» se recalcula con lo recién respondido (modo de fallo 83).
                     Button("Volver") { self.ronda = nil }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(EstiloPrincipal())
                         .accessibilityIdentifier("btn-volver")
                 } else {
                     Button("Cambiar configuración") { self.ronda = nil }
-                        .buttonStyle(.bordered)
-                    Spacer()
+                        .buttonStyle(EstiloSecundario())
                     Button("Otra ronda", action: empezar)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(EstiloPrincipal(acento: true))
                         .accessibilityIdentifier("btn-otra")
                 }
             }
-            .tint(.verde)
         }
     }
 

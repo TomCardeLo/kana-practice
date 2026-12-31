@@ -94,6 +94,19 @@ struct JpBotonAudio: View {
     }
 }
 
+/// Kanji graduales: una palabra o frase se escribe con kanji solo cuando ya se estudiaron todos sus kanji (sus
+/// tarjetas de repaso); antes se muestra en kana. El cliente fija la lista al cargar el estado.
+/// ponytail: todo o nada por frase (sin separar palabras); una frase con un kanji nuevo sale entera en kana.
+@MainActor
+enum JpKanji {
+    static var conocidos: Set<String> = []
+    static func escrito(_ ja: String, _ kana: String) -> String {
+        ja.unicodeScalars.allSatisfy { !$0.properties.isIdeographic || conocidos.contains(String($0)) } ? ja : kana
+    }
+    /// La forma que no se muestra en grande (en kana, la de kanji va en pequeño para irla reconociendo).
+    static func otra(_ ja: String, _ kana: String) -> String { escrito(ja, kana) == ja ? kana : ja }
+}
+
 /// Frase con lectura y traducción opcionales.
 struct JpFrase: View {
     let ja: String
@@ -103,8 +116,8 @@ struct JpFrase: View {
     var verEs = true
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(ja).font(.mincho(21, relativeTo: .title3))
-            if verKana, kana != ja { Text(kana).font(.subheadline).foregroundStyle(Color.jpTintaSuave) }
+            Text(JpKanji.escrito(ja, kana)).font(.mincho(21, relativeTo: .title3)).accessibilityIdentifier("jp-frase-principal")
+            if verKana, kana != ja { Text(JpKanji.otra(ja, kana)).font(.subheadline).foregroundStyle(Color.jpTintaSuave) }
             if verEs { Text(es).font(.subheadline.italic()).foregroundStyle(Color.jpAi) }
         }
     }

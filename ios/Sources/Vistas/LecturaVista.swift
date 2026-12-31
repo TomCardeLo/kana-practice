@@ -52,6 +52,7 @@ struct LecturaVista: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    CabeceraKanji(kanji: "読む", titulo: "Leer", subtitulo: "Transcribe kana a romaji")
                     controles
                     if anchura == .regular {
                         HStack(alignment: .top, spacing: 28) {
@@ -69,6 +70,7 @@ struct LecturaVista: View {
             }
             .background(Color.papel)
             .navigationTitle("Leer")
+            .toolbarVisibility(.hidden, for: .navigationBar)  // la cabecera con kanji hace de título
             .onChange(of: silabario) { reconstruir() }
             .onChange(of: filasActivas) { if correccion != nil { corregir(recalculo: true) } }
             .onChange(of: modo) { _, nuevo in

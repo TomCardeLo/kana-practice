@@ -61,10 +61,11 @@ struct JpFraseShadowing: View {
         JpTarjeta(relleno: 24) {
             VStack(spacing: 14) {
                 Text("FRASE \(numero) DE \(total)").font(.caption.bold()).tracking(1.5).foregroundStyle(Color.jpMatcha)
-                Text(frase.ja).font(.mincho(28, relativeTo: .title)).multilineTextAlignment(.center)
-                Text(frase.kana).foregroundStyle(Color.jpTintaSuave)
+                Text(JpKanji.escrito(frase.ja, frase.kana)).font(.mincho(28, relativeTo: .title)).multilineTextAlignment(.center)
+                    .accessibilityIdentifier("jp-frase-principal")
+                if frase.ja != frase.kana { Text(JpKanji.otra(frase.ja, frase.kana)).foregroundStyle(Color.jpTintaSuave) }
                 Text(frase.es).font(.subheadline).foregroundStyle(Color.jpAi)
-                JpBotonAudio(texto: frase.ja)
+                JpBotonAudio(texto: frase.kana)
                 Text("Escucha, imita el ritmo (cada mora dura lo mismo) y las vocales largas, y luego graba.")
                     .font(.caption).foregroundStyle(Color.jpTintaSuave).multilineTextAlignment(.center)
                 if !aprobada && !agotada {
@@ -248,10 +249,10 @@ struct JpConversacion: View {
                     JpImagen(ruta: "/japones/mascota.webp") { Text("🦊").font(.title) }
                         .frame(width: 40, height: 40).clipShape(Circle())
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(r.ja).font(.mincho(20, relativeTo: .title3))
+                        Text(r.kana.isEmpty ? r.ja : JpKanji.escrito(r.ja, r.kana)).font(.mincho(20, relativeTo: .title3))
                         if verEs { Text(r.es).font(.subheadline.italic()).foregroundStyle(Color.jpAi) }
-                        else { DisclosureGroup("¿Qué dijo?") { Text("\(r.kana)\n\(r.es)").font(.subheadline) }.font(.caption).tint(Color.jpTintaSuave) }
-                        JpBotonAudio(texto: r.ja, compacto: true)
+                        else { DisclosureGroup("¿Qué dijo?") { Text("\(r.kana.isEmpty ? r.kana : JpKanji.otra(r.ja, r.kana))\n\(r.es)").font(.subheadline) }.font(.caption).tint(Color.jpTintaSuave) }
+                        JpBotonAudio(texto: r.kana.isEmpty ? r.ja : r.kana, compacto: true)
                     }
                 }
                 .padding(12)
@@ -301,7 +302,7 @@ struct JpConversacion: View {
             let r = try await jp.tutor(sync, unidad: unidad.id, mensajes: historial.map { Jp.Mensaje(rol: $0.rol, texto: $0.texto) })
             turnos = historial + [Turno(rol: "tutor", texto: r.ja, respuesta: r)]
             if r.terminado { logrado = true }
-            Task { await JpReproductor.compartido.reproducir(r.ja, con: sync) }
+            Task { await JpReproductor.compartido.reproducir(r.kana.isEmpty ? r.ja : r.kana, con: sync) }
             return true
         } catch {
             self.error = "El tutor no respondió: \(error.localizedDescription)"
@@ -376,7 +377,7 @@ struct JpLectura: View {
                             Text(l.titulo).font(.mincho(24, relativeTo: .title2))
                             Spacer()
                             Button("🔊 Todo") {
-                                Task { await JpReproductor.compartido.reproducir(l.parrafos.map(\.ja).joined(), con: sync) }
+                                Task { await JpReproductor.compartido.reproducir(l.parrafos.map(\.kana).joined(), con: sync) }
                             }
                             .buttonStyle(JpBotonSuave()).accessibilityIdentifier("jp-leer-todo")
                         }
@@ -386,13 +387,13 @@ struct JpLectura: View {
                                 Button {
                                     if abiertas.contains(i) { abiertas.remove(i) } else { abiertas.insert(i) }
                                 } label: {
-                                    Text(p.ja).font(.mincho(21, relativeTo: .title3)).multilineTextAlignment(.leading).foregroundStyle(Color.jpTinta)
+                                    Text(JpKanji.escrito(p.ja, p.kana)).font(.mincho(21, relativeTo: .title3)).multilineTextAlignment(.leading).foregroundStyle(Color.jpTinta)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityIdentifier("jp-frase-lectura")
-                                if verKana { Text(p.kana).font(.subheadline).foregroundStyle(Color.jpTintaSuave) }
+                                if verKana, JpKanji.escrito(p.ja, p.kana) == p.ja, p.ja != p.kana { Text(p.kana).font(.subheadline).foregroundStyle(Color.jpTintaSuave) }
                                 if abiertas.contains(i) {
-                                    HStack { JpBotonAudio(texto: p.ja, compacto: true); Text(p.es).font(.subheadline.italic()).foregroundStyle(Color.jpAi) }
+                                    HStack { JpBotonAudio(texto: p.kana, compacto: true); Text(p.es).font(.subheadline.italic()).foregroundStyle(Color.jpAi) }
                                 }
                             }
                         }

@@ -31,6 +31,7 @@ struct ProgresoVista: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    CabeceraKanji(kanji: "進歩", titulo: "Progreso", subtitulo: "Tu racha y los kana que más fallas")
                     ResumenRacha()
                     resumen
                     Segmentado(opciones: Silabario.allCases.map { ($0, $0.nombre) }, seleccion: $silabario,
@@ -43,8 +44,10 @@ struct ProgresoVista: View {
                             .accessibilityIdentifier("progreso-vacio")
                     } else {
                         Seccion(numero: "·", titulo: "Por kana · más fallados primero") {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 10)], spacing: 10) {
-                                ForEach(filas) { celda($0) }
+                            // No perezosa: con la cabecera, las celdas quedan bajo el pliegue y una rejilla perezosa
+                            // no las crea hasta desplazarse (ni para VoiceOver ni para las pruebas).
+                            FlujoLayout(espacio: 10, espacioFila: 10) {
+                                ForEach(filas) { celda($0).frame(width: 84) }
                             }
                         }
                     }
@@ -56,6 +59,7 @@ struct ProgresoVista: View {
             }
             .background(Color.papel)
             .navigationTitle("Progreso")
+            .navigationBarTitleDisplayMode(.inline)  // la cabecera con kanji hace de título grande; arriba queda Ajustes
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Ajustes", systemImage: "gearshape") { verAjustes = true }

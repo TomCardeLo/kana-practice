@@ -131,7 +131,7 @@ struct RaizVista: View {
         }
         // Sin `.sidebarAdaptable`: su botón de barra lateral le quitaba sitio a la quinta pestaña (Escribir) y en el
         // iPad vertical «Progreso» quedaba escondida tras una flecha.
-        .tint(.verde)
+        .tint(.shu)  // washi: la pestaña activa en bermellón, como en el diseño
         .overlay(alignment: .top) { Celebraciones() }
         .sheet(isPresented: $pedirConexion) { ConexionVista() }
         // La sesión venció a mitad de una sincronización: se vuelve a pedir, no solo se dice en Progreso.
