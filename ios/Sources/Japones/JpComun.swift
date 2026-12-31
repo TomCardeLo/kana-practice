@@ -8,9 +8,11 @@ struct JpTarjeta<Contenido: View>: View {
         contenido
             .padding(relleno)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.jpTarjeta, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background {  // sombra solo del papel, no de los textos
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.jpTarjeta)
+                    .shadow(color: Color.jpTinta.opacity(0.08), radius: 10, y: 6)
+            }
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.jpBorde))
-            .shadow(color: Color.jpTinta.opacity(0.08), radius: 10, y: 6)
     }
 }
 
@@ -22,9 +24,12 @@ struct JpBoton: ButtonStyle {
             .font(.headline)
             .padding(.vertical, 12).padding(.horizontal, 20)
             .foregroundStyle(acento ? Color.white : Color.jpPapel)
-            .background(acento ? Color.jpShu : Color.jpTinta, in: Capsule())
+            // La sombra solo en la cápsula: aplicada al botón entero, también la proyectaba el texto (letra doble).
+            .background {
+                Capsule().fill(acento ? Color.jpShu : Color.jpTinta)
+                    .shadow(color: (acento ? Color.jpShu : .black).opacity(0.5), radius: 0, y: configuration.isPressed ? 1 : 3)
+            }
             .offset(y: configuration.isPressed ? 2 : 0)
-            .shadow(color: (acento ? Color.jpShu : .black).opacity(0.5), radius: 0, y: configuration.isPressed ? 1 : 3)
     }
 }
 

@@ -35,8 +35,7 @@ struct Celebraciones: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Color.papel)
                     .padding(.horizontal, 18).padding(.vertical, 12)
-                    .background(Color.verde, in: Capsule())
-                    .shadow(radius: 8, y: 4)
+                    .background { Capsule().fill(Color.verde).shadow(radius: 8, y: 4) }
                     .padding(.horizontal, 20)
                     .onTapGesture { self.aviso = nil }
                     .accessibilityAddTraits(.isStaticText)

@@ -14,9 +14,12 @@ struct EstiloPrincipal: ButtonStyle {
             .padding(.horizontal, 18).padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 52)
             .foregroundStyle(acento ? Color.white : Color.papel)
-            .background(acento ? Color.shu : Color.tinta, in: Capsule())
+            // La sombra solo en la cápsula: aplicada al botón entero, también la proyectaba el texto (letra doble).
+            .background {
+                Capsule().fill(acento ? Color.shu : Color.tinta)
+                    .shadow(color: (acento ? Color.shu : .black).opacity(0.5), radius: 0, y: configuration.isPressed ? 1 : 3)
+            }
             .offset(y: configuration.isPressed ? 2 : 0)
-            .shadow(color: (acento ? Color.shu : .black).opacity(0.5), radius: 0, y: configuration.isPressed ? 1 : 3)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
