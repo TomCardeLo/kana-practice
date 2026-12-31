@@ -1,6 +1,7 @@
 import Foundation
 import OSLog
 import SwiftUI
+import WidgetKit
 
 /// Estado del curso de japonés en la app: el contenido (guardado en disco por versión), el panel y la sesión de
 /// hoy desde Deepy, el tiempo activo y los eventos. Todo el progreso vive en el servidor, compartido con la web.
@@ -52,6 +53,7 @@ final class JaponesCliente {
             let e = try await nuevoEstado
             JpKanji.conocidos = Set(e.sesion.kanjiConocidos)
             estado = e
+            actualizarWidget(e)
             error = nil
             return e
         } catch {
@@ -59,6 +61,13 @@ final class JaponesCliente {
             self.error = error.localizedDescription  // JI2: lo que haya guardado se sigue viendo, con el aviso
             return nil
         }
+    }
+
+    /// El widget de la pantalla de bloqueo muestra lo mismo que el panel: minutos de hoy y racha.
+    private func actualizarWidget(_ e: Jp.Estado) {
+        EstadoWidget(minutosHoy: e.panel.minutosHoy, meta: curso?.reglas.metaMinutos ?? 60, racha: e.panel.racha.racha,
+                     dia: EstadoWidget.diaDeHoy()).guardar()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Al abrir una sesión: lo enviado antes ya está en `minutosHoy` del servidor, el reloj empieza de cero.

@@ -653,6 +653,7 @@ struct JpTraduccion: View {
                     let kana = tarea.respuestas.first { $0.wholeMatch(of: Self.soloKana) != nil } ?? tarea.respuestas[0]
                     VStack(alignment: .leading, spacing: 6) {
                         Text(resultado == true ? "¡Correcto! 正解" : "Respuesta esperada:").bold()
+                        if resultado == false { JpDiferencias(respuesta: texto, correctas: tarea.respuestas) }
                         JpFrase(ja: tarea.respuestas[0], kana: kana, es: tarea.es, verEs: false)
                     }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)

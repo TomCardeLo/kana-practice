@@ -425,10 +425,15 @@ struct JpLineaEscucha: View {
                     HStack { titulo; Spacer(); JpSelectorAyuda() }
                     VStack(alignment: .leading) { titulo; JpSelectorAyuda() }
                 }
-                HStack(spacing: 12) {
-                    Text(linea.hablante).font(.mincho(18)).frame(width: 52, height: 52).background(Color.jpPapel2, in: Circle())
-                    JpBotonAudio(texto: linea.kana)
-                    Text("Escucha y elige qué dijo.").font(.footnote).foregroundStyle(Color.jpTintaSuave)
+                // El hablante entero a la izquierda, el audio (pequeño) a la derecha y la consigna debajo.
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(linea.hablante).font(.mincho(18)).padding(.horizontal, 14).padding(.vertical, 6)
+                            .background(Color.jpPapel2, in: Capsule()).accessibilityIdentifier("jp-hablante")
+                        Spacer()
+                        JpBotonAudio(texto: linea.kana, compacto: true)
+                    }
+                    Text("Escucha (las veces que quieras) y elige qué dijo.").font(.footnote).foregroundStyle(Color.jpTintaSuave)
                 }
                 ForEach(opciones, id: \.self) { j in
                     JpOpcion(texto: modo.texto(kana: dialogo.lineas[j].kana, es: dialogo.lineas[j].es),
@@ -476,8 +481,8 @@ struct JpDictado: View {
         JpTarjeta {
             VStack(alignment: .leading, spacing: 14) {
                 Text("DICTADO \(numero) DE \(total)").font(.caption.bold()).tracking(1.5).foregroundStyle(Color.jpAi)
-                HStack(spacing: 12) {
-                    JpBotonAudio(texto: frase.kana)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack { Spacer(); JpBotonAudio(texto: frase.kana, compacto: true) }
                     Text("Escribe lo que oyes, en kana o en romaji.").font(.footnote).foregroundStyle(Color.jpTintaSuave)
                 }
                 TextField("わたしは…", text: $texto)
@@ -494,7 +499,7 @@ struct JpDictado: View {
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(resultado == true ? "¡Perfecto! よくできました" : "Casi: compara con la frase").bold()
-                        if resultado == false { JpDiferencias(tramos: JpTexto.diferencias(texto, frase.kana)) }
+                        if resultado == false { JpDiferencias(respuesta: texto, correctas: [frase.kana]) }
                         JpFrase(ja: frase.ja, kana: frase.kana, es: frase.es)
                     }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -520,7 +525,14 @@ struct JpDictado: View {
 
 /// Lo escrito frente a la frase: en rojo lo que sobra o está mal, y resaltado en la correcta lo que faltó o cambia.
 struct JpDiferencias: View {
-    let tramos: [JpTexto.Tramo]
+    let respuesta: String
+    let correctas: [String]
+    /// Contra la respuesta aceptada más parecida a lo escrito (p. ej. la versión en kana si se escribió en romaji).
+    private var tramos: [JpTexto.Tramo] {
+        let errores = { (c: String) in JpTexto.diferencias(respuesta, c).filter { $0.tipo != .igual }.count }
+        let correcta = correctas.min { errores($0) < errores($1) } ?? ""
+        return JpTexto.diferencias(respuesta, correcta)
+    }
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
             GridRow {

@@ -92,7 +92,10 @@ final class JpReconocedor {
         return a.contains("-uitest-oido-bien") ? "bien" : a.contains("-uitest-oido-mal") ? "mal" : nil
     }
 
-    /// Escucha hasta `parar()` o 6 s, y devuelve las alternativas transcritas.
+    /// Tope de una grabación: se escucha hasta `parar()` (el botón ■); esto solo evita un micrófono abierto para siempre.
+    static let maximo: Duration = .seconds(60)
+
+    /// Escucha hasta `parar()` (o el tope de 60 s) y devuelve las alternativas transcritas.
     func escuchar(objetivo: String) async throws -> [String] {
         if let modo = Self.simulado {
             try await Task.sleep(for: .milliseconds(300))
@@ -115,7 +118,7 @@ final class JpReconocedor {
         motor.prepare()
         do { try motor.start() } catch { detener(); throw error }
         let corte = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: JpReconocedor.maximo)
             self?.parar()
         }
         defer { corte.cancel() }
